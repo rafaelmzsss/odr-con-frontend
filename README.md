@@ -9,7 +9,9 @@ npm ci
 npm run dev
 ```
 
-Copie `.env.example` para `.env.local`. Para backend local, mantenha `VITE_API_BASE_URL=http://localhost:8080`. O backend precisa aceitar `http://localhost:5173` em CORS.
+Inicie o backend Spring Boot na porta 8080 e execute `npm run dev`. O Vite encaminha as chamadas `/api` para `http://localhost:8080`, então não é necessário configurar CORS para o navegador. Se o backend estiver em outro endereço, defina `VITE_API_PROXY_TARGET` em `.env.local` (use `.env.example` como referência). O frontend fica disponível em `http://localhost:5173` sem deploy no Render.
+
+O login continua dependendo do backend e do banco de dados estarem ativos. Para publicar o frontend no Render, configure `VITE_API_BASE_URL` com a URL pública HTTPS do backend.
 
 ## Publicar no Render
 
