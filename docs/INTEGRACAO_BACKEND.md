@@ -21,11 +21,10 @@ O botão “Conversar com a Priscila anonimamente” cria uma sessão local sem 
 ## Executar localmente
 
 1. Inicie o backend na porta 8080, com banco e variáveis de ambiente configurados conforme `Backend/README.md`.
-2. Neste diretório, crie `.env.local` a partir de `.env.example`; mantenha `VITE_API_BASE_URL=http://localhost:8080`.
-3. Execute `npm ci` e `npm run dev`.
-4. Crie uma conta de pessoa física, entre e teste o chat. O backend precisa ter uma `GEMINI_API_KEY` válida para respostas reais da Priscila.
+2. Execute `npm ci` e `npm run dev`. O proxy de desenvolvimento encaminha `/api` para `http://localhost:8080`; ajuste `VITE_API_PROXY_TARGET` em `.env.local` se o backend usar outro endereço.
+3. Crie uma conta de pessoa física, entre e teste o chat. O backend precisa ter uma `GEMINI_API_KEY` válida para respostas reais da Priscila.
 
-O backend libera `http://localhost:5173` em desenvolvimento. Em produção, configure `CORS_ALLOWED_ORIGINS` no backend com a origem HTTPS exata do Static Site Render (sem barra final) e `VITE_API_BASE_URL` no frontend com a URL pública HTTPS do backend. Faça novo deploy do frontend após mudar essa variável, pois ela é incluída no build.
+O proxy do Vite evita configuração de CORS no navegador durante o desenvolvimento local. Em produção, configure `CORS_ALLOWED_ORIGINS` no backend com a origem HTTPS exata do Static Site Render (sem barra final) e `VITE_API_BASE_URL` no frontend com a URL pública HTTPS do backend. Faça novo deploy do frontend após mudar essa variável, pois ela é incluída no build.
 
 ## Ainda demonstrativo
 

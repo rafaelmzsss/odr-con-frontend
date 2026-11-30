@@ -11,10 +11,12 @@
  */
 
 // Configurável por ambiente (ver .env.example). Ex.: http://localhost:8080
+// Em desenvolvimento, as rotas /api são encaminhadas pelo proxy do Vite ao
+// backend local. Em produção, a URL pública continua vindo de VITE_API_BASE_URL.
 const rawBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "";
 
 export const API_BASE_URL = String(rawBaseUrl).trim().replace(/\/+$/, "");
-export const isApiConfigured = API_BASE_URL !== "";
+export const isApiConfigured = API_BASE_URL !== "" || import.meta.env.DEV;
 
 // O backend aceita até 60 s de resposta do provedor de IA.
 const DEFAULT_TIMEOUT_MS = 70_000;
