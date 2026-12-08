@@ -54,6 +54,12 @@ function parsePriscilaResponse(data, sentConversationId) {
 
   if (!reply || !conversationId) throw new ApiError("invalid_response");
 
+  // O backend devolve HTTP 200 com este texto quando o provedor de IA falha.
+  // Trate como falha recuperável para liberar a ação de tentar novamente.
+  if (/^A Priscila está temporariamente indisponível\./i.test(reply)) {
+    throw new ApiError("unavailable", { status: 503, conversationId });
+  }
+
   if (!Object.values(PRISCILA_STATUS).includes(data.status)) {
     throw new ApiError("invalid_response");
   }
