@@ -114,6 +114,10 @@ export function usePriscilaChat({ onRegistered, anonymous = false } = {}) {
         setPhase(ready ? CHAT_PHASE.REVIEWING : CHAT_PHASE.COLLECTING);
       } catch (err) {
         if (session !== sessionRef.current) return;
+        if (typeof err?.conversationId === "string" && err.conversationId) {
+          conversationIdRef.current = err.conversationId;
+          setConversationId(err.conversationId);
+        }
         patchMessage(messageId, { status: "failed" });
         setError({ type: "send", messageId, message: getErrorMessage(err) });
       } finally {

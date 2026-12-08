@@ -66,11 +66,12 @@ const USER_MESSAGES = {
  * detalhes internos nem conteúdo sensível.
  */
 export class ApiError extends Error {
-  constructor(kind, { status = null } = {}) {
+  constructor(kind, { status = null, conversationId = null } = {}) {
     super(kind);
     this.name = "ApiError";
     this.kind = kind;
     this.status = status;
+    this.conversationId = conversationId;
   }
 
   get userMessage() {
