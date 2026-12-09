@@ -259,7 +259,6 @@ export default function AuthModal({ onClose, onEnter }) {
           {role === "pessoa" && mode === "login" && (
             <p className="info-note">
               Entre com sua conta ou converse anonimamente com a Priscila.
-              Para acompanhar atendimentos, crie uma conta.
             </p>
           )}
 
