@@ -1,15 +1,17 @@
-import { ApiError, ENDPOINTS, request, setAuthTokenProvider, refreshCsrfToken } from "./api";
+import { ApiError, ENDPOINTS, request, setAuthTokenProvider } from "./api";
 
-// Access token lives in memory only and is cleared when the page reloads or user signs out.
-let accessToken = null;
+const TOKEN_KEY = "odr_access_token";
+let accessToken = sessionStorage.getItem(TOKEN_KEY);
 setAuthTokenProvider(() => accessToken);
 
 function parseSession(data) {
+  const token = data?.accessToken ?? data?.token;
   const user = data?.user ?? data?.usuario ?? data;
-  if (!user || typeof user !== "object" || !(user.role ?? user.perfil)) {
+  if (typeof token !== "string" || !token.trim() || !user || typeof user !== "object" || !(user.role ?? user.perfil)) {
     throw new ApiError("invalid_response");
   }
-  accessToken = null;
+  accessToken = token;
+  sessionStorage.setItem(TOKEN_KEY, token);
   return {
     role: user.role ?? user.perfil,
     name: user.fullName ?? user.nome ?? user.name ?? "",
@@ -19,14 +21,12 @@ function parseSession(data) {
 }
 
 export async function login({ email, password, role }) {
-  await refreshCsrfToken();
   return parseSession(await request(ENDPOINTS.authLogin, {
     body: { email: email.trim().toLowerCase(), password, role },
   }));
 }
 
 export async function register({ email, password, role, fullName }) {
-  await refreshCsrfToken();
   return parseSession(await request(ENDPOINTS.authRegister, {
     body: { email: email.trim().toLowerCase(), password, role, fullName },
   }));
@@ -44,15 +44,25 @@ export function recoverPassword(email) {
 
 export function logout() {
   accessToken = null;
-  return request(ENDPOINTS.authLogout).catch(() => null);
+  sessionStorage.removeItem(TOKEN_KEY);
 }
 
 export async function restoreSession() {
-  await refreshCsrfToken();
+  accessToken = sessionStorage.getItem(TOKEN_KEY);
+  if (!accessToken) return null;
   try {
-    return parseSession(await request(ENDPOINTS.authSession));
+    const user = await request(ENDPOINTS.authSession);
+    return {
+      role: user?.role ?? user?.perfil,
+      name: user?.fullName ?? user?.nome ?? user?.name ?? "",
+      email: user?.email ?? "",
+      user,
+    };
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) return null;
+    if (error instanceof ApiError && error.status === 401) {
+      logout();
+      return null;
+    }
     throw error;
   }
 }
