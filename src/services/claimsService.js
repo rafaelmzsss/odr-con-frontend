@@ -1,4 +1,4 @@
-import { ENDPOINTS, request } from "./api";
+import { ENDPOINTS, request, downloadFile } from "./api";
 
 export const CLAIM_STATUS = Object.freeze({
   REGISTERED: "REGISTRADA",
@@ -67,4 +67,14 @@ export async function updateEmployeeReport(reportId, { status, solucaoColaborado
     body: { status, solucaoColaborador },
     signal,
   });
+}
+
+export function downloadReportByProtocol(protocol) {
+  const clean = String(protocol ?? "").trim();
+  return downloadFile(`/api/reports/${encodeURIComponent(clean)}/relatorio`, `relatorio-${clean}.pdf`);
+}
+
+export function downloadReportByAccessToken(token) {
+  const clean = String(token ?? "").trim();
+  return downloadFile(`/api/reclamacoes/acompanhar/${encodeURIComponent(clean)}/relatorio`, "relatorio-atendimento.pdf");
 }

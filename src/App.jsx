@@ -8,13 +8,21 @@ import {
   getDisplayName,
   updateProfile,
 } from "./services/profileService";
-import { logout } from "./services/authService";
+import { logout, restoreSession } from "./services/authService";
 
 import "./App.css";
 
 export default function App() {
   const [session, setSession] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    restoreSession().then((restored) => {
+      if (active && restored) enter(restored);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const handle = (e) => {
@@ -71,7 +79,7 @@ export default function App() {
   anonymous={session.anonymous}
   profile={session.profile}
   onUpdateProfile={saveProfile}
-  onExit={() => { logout(); setSession(null); }}
+  onExit={() => { void logout(); setSession(null); }}
 />
   ) : (
     <>
