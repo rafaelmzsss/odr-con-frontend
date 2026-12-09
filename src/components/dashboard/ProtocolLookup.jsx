@@ -34,8 +34,8 @@ export default function ProtocolLookup() {
           <span className="eyebrow">ACOMPANHAMENTO</span>
           <h1>Consultar atendimento</h1>
           <p>
-            Informe o token de acesso que a Priscila mostrou ao confirmar
-            seu relato para consultar o status e a resposta do colaborador.
+            Informe o protocolo/token mostrado pela Priscila (ex.: ODR-2026-000001)
+            para consultar o status e a resposta do colaborador.
           </p>
         </div>
       </div>
@@ -47,7 +47,7 @@ export default function ProtocolLookup() {
             value={token}
             onChange={(event) => setToken(event.target.value.slice(0, 255))}
             maxLength={255}
-            placeholder="Cole o token de acesso recebido"
+            placeholder="ODR-2026-000001"
           />
         </label>
 

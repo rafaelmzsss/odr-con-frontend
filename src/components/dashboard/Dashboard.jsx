@@ -19,6 +19,7 @@ export default function Dashboard({ role, name, email, profile, anonymous, onUpd
   const sectionKey = `odr-active-section:${role}:${email || "anonymous"}`;
   const [active, setActive] = useState(() => sessionStorage.getItem(sectionKey) || "inicio");
   const [chatOpen, setChatOpen] = useState(anonymous);
+  const [chatAnonymous, setChatAnonymous] = useState(anonymous);
   const [cases, setCases] = useState([]);
   const [teamMembers, setTeamMembers] = useState([]);
   const [notifications, setNotifications] = useState(false);
@@ -67,7 +68,7 @@ export default function Dashboard({ role, name, email, profile, anonymous, onUpd
       ...current.filter((item) => item.id !== protocol),
     ]);
     setCaseLoadError("");
-    if (!anonymous && role === "pessoa") {
+    if (!anonymous && !chatAnonymous && role === "pessoa") {
       listMyReports().then(setCases).catch((error) => setCaseLoadError(getErrorMessage(error)));
     }
   };
@@ -85,6 +86,12 @@ export default function Dashboard({ role, name, email, profile, anonymous, onUpd
   const trackCase = () => {
     setChatOpen(false);
     setActive("atendimentos");
+  };
+
+  const startAnonymousReport = () => {
+    setActive("novo");
+    setChatAnonymous(true);
+    setChatOpen(true);
   };
 
   const activeMenu = (
@@ -143,7 +150,7 @@ export default function Dashboard({ role, name, email, profile, anonymous, onUpd
               <CustomerHome
                 cases={cases}
                 setActive={setActive}
-                openChat={() => setChatOpen(true)}
+                openChat={() => { setChatAnonymous(anonymous); setChatOpen(true); }}
                 onSelectCase={setSelectedCase}
                 casesError={caseLoadError}
               />
@@ -159,7 +166,7 @@ export default function Dashboard({ role, name, email, profile, anonymous, onUpd
               <div className="priscila-large">✧</div>
               <button
                 className="primary-button"
-                onClick={() => setChatOpen(true)}
+                onClick={() => { setChatAnonymous(anonymous); setChatOpen(true); }}
               >
                 Iniciar conversa com Priscila →
               </button>
@@ -179,6 +186,7 @@ export default function Dashboard({ role, name, email, profile, anonymous, onUpd
             setTeamMembers={setTeamMembers}
             setActive={setActive}
             onSelectCase={setSelectedCase}
+            onStartAnonymous={startAnonymousReport}
             />
           )}
         </div>
@@ -187,7 +195,10 @@ export default function Dashboard({ role, name, email, profile, anonymous, onUpd
       {role === "pessoa" && (
         <button
           className="chat-launcher"
-          onClick={() => setChatOpen(!chatOpen)}
+          onClick={() => {
+            if (!chatOpen) setChatAnonymous(anonymous);
+            setChatOpen(!chatOpen);
+          }}
         >
           <span>✧</span>
           {chatOpen ? "Fechar Priscila" : "Falar com Priscila"}
@@ -201,6 +212,7 @@ export default function Dashboard({ role, name, email, profile, anonymous, onUpd
           onClose={() => setSelectedCase(null)}
           onOpenChat={() => {
             setSelectedCase(null);
+            setChatAnonymous(anonymous);
             setChatOpen(true);
           }}
           isEmployee={role === "empresa"}
@@ -214,6 +226,7 @@ export default function Dashboard({ role, name, email, profile, anonymous, onUpd
           onClose={() => setChatOpen(false)}
           onRegistered={addCase}
           onTrackCase={trackCase}
+          anonymous={chatAnonymous}
         />
       )}
     </div>
