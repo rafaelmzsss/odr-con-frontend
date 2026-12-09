@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Icon from "../Icon";
 import Status from "./Status";
 import { getErrorMessage } from "../../services/api";
-import { CLAIM_STATUS } from "../../services/claimsService";
+import { CLAIM_STATUS, downloadReportByProtocol } from "../../services/claimsService";
 
 const STAGES = ["Registrado", "Em análise", "Resposta", "Concluído"];
 
@@ -41,6 +41,8 @@ export default function CaseDetailDrawer({ item, onClose, onOpenChat, isEmployee
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [reportError, setReportError] = useState("");
+  const [downloadingReport, setDownloadingReport] = useState(false);
 
   const stage = stageOf(item.status);
   const updates = buildUpdates(item, stage);
@@ -91,6 +93,18 @@ export default function CaseDetailDrawer({ item, onClose, onOpenChat, isEmployee
       setSaveError(getErrorMessage(error));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const downloadReport = async () => {
+    setDownloadingReport(true);
+    setReportError("");
+    try {
+      await downloadReportByProtocol(item.id);
+    } catch (error) {
+      setReportError(getErrorMessage(error));
+    } finally {
+      setDownloadingReport(false);
     }
   };
 
@@ -217,6 +231,11 @@ export default function CaseDetailDrawer({ item, onClose, onOpenChat, isEmployee
         </div>
 
         <footer className="drawer-foot">
+          {!isEmployee && item.statusCode === CLAIM_STATUS.COMPLETED && (
+            <button className="primary-button" onClick={downloadReport} disabled={downloadingReport}>
+              {downloadingReport ? "Gerando relatório…" : "Baixar relatório em PDF"}
+            </button>
+          )}
           {!isEmployee && (
             <button className="primary-button" onClick={onOpenChat}>
               Falar com a Priscila
@@ -226,6 +245,7 @@ export default function CaseDetailDrawer({ item, onClose, onOpenChat, isEmployee
           <button className="outline-button" onClick={copyProtocol}>
             {copied ? "Protocolo copiado" : "Copiar protocolo"}
           </button>
+          {reportError && <p role="alert" className="protocol-error">{reportError}</p>}
         </footer>
       </aside>
     </div>

@@ -30,6 +30,9 @@ export const ENDPOINTS = Object.freeze({
   authLogin: { method: "POST", path: "/api/auth/login" },
   authRegister: { method: "POST", path: "/api/auth/register" },
   authRecover: { method: "POST", path: "/api/auth/password/forgot" },
+  authCsrf: { method: "GET", path: "/api/auth/csrf" },
+  authSession: { method: "GET", path: "/api/auth/session" },
+  authLogout: { method: "POST", path: "/api/auth/logout" },
   priscilaMessage: { method: "POST", path: "/api/priscila/messages" },
   priscilaAnonymousMessage: { method: "POST", path: "/api/priscila/anonymous/messages" },
   // Registra o relato APÓS confirmação explícita do usuário.
@@ -101,6 +104,28 @@ function kindFromStatus(status) {
 /* ------------------------------------------------------------------ */
 
 let authTokenProvider = null;
+let csrfToken = null;
+let csrfRequest = null;
+
+export function refreshCsrfToken() {
+  if (csrfRequest) return csrfRequest;
+  csrfRequest = fetchCsrfToken().finally(() => { csrfRequest = null; });
+  return csrfRequest;
+}
+
+async function fetchCsrfToken() {
+  if (!isApiConfigured) throw new ApiError("not_configured");
+  const response = await fetch(`${API_BASE_URL}${ENDPOINTS.authCsrf.path}`, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    credentials: "include",
+  });
+  if (!response.ok) throw new ApiError(kindFromStatus(response.status), { status: response.status });
+  const data = await response.json();
+  csrfToken = data?.token ?? null;
+  if (!csrfToken) throw new ApiError("invalid_response");
+  return csrfToken;
+}
 
 /**
  * Registra uma função que devolve o token de acesso atual (pode ser async).
@@ -143,8 +168,14 @@ export async function request(endpoint, { body, signal, timeoutMs = DEFAULT_TIME
   }
 
   try {
+    if (["POST", "PUT", "PATCH", "DELETE"].includes(endpoint.method) && !csrfToken) {
+      await refreshCsrfToken();
+    }
     const headers = { Accept: "application/json" };
     if (body !== undefined) headers["Content-Type"] = "application/json";
+    if (["POST", "PUT", "PATCH", "DELETE"].includes(endpoint.method) && csrfToken) {
+      headers["X-XSRF-TOKEN"] = csrfToken;
+    }
 
     const token = skipAuth ? null : await authTokenProvider?.();
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -156,6 +187,7 @@ export async function request(endpoint, { body, signal, timeoutMs = DEFAULT_TIME
         headers,
         body: body !== undefined ? JSON.stringify(body) : undefined,
         signal: controller.signal,
+        credentials: "include",
       });
     } catch {
       if (timedOut) throw new ApiError("timeout");
@@ -178,4 +210,23 @@ export async function request(endpoint, { body, signal, timeoutMs = DEFAULT_TIME
     clearTimeout(timer);
     signal?.removeEventListener("abort", forwardAbort);
   }
+}
+
+export async function downloadFile(path, filename) {
+  if (!isApiConfigured) throw new ApiError("not_configured");
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: "GET",
+    headers: { Accept: "application/pdf" },
+    credentials: "include",
+  });
+  if (!response.ok) throw new ApiError(kindFromStatus(response.status), { status: response.status });
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

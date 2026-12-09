@@ -1,18 +1,16 @@
-import { ApiError, ENDPOINTS, request, setAuthTokenProvider } from "./api";
+import { ApiError, ENDPOINTS, request, setAuthTokenProvider, refreshCsrfToken } from "./api";
 
 // Access token lives in memory only and is cleared when the page reloads or user signs out.
 let accessToken = null;
 setAuthTokenProvider(() => accessToken);
 
 function parseSession(data) {
-  const token = data?.accessToken ?? data?.token;
   const user = data?.user ?? data?.usuario ?? data;
-  if (typeof token !== "string" || !token.trim() || !user || typeof user !== "object") {
+  if (!user || typeof user !== "object" || !(user.role ?? user.perfil)) {
     throw new ApiError("invalid_response");
   }
-  accessToken = token;
+  accessToken = null;
   return {
-    token,
     role: user.role ?? user.perfil,
     name: user.fullName ?? user.nome ?? user.name ?? "",
     email: user.email ?? "",
@@ -21,12 +19,14 @@ function parseSession(data) {
 }
 
 export async function login({ email, password, role }) {
+  await refreshCsrfToken();
   return parseSession(await request(ENDPOINTS.authLogin, {
     body: { email: email.trim().toLowerCase(), password, role },
   }));
 }
 
 export async function register({ email, password, role, fullName }) {
+  await refreshCsrfToken();
   return parseSession(await request(ENDPOINTS.authRegister, {
     body: { email: email.trim().toLowerCase(), password, role, fullName },
   }));
@@ -44,4 +44,15 @@ export function recoverPassword(email) {
 
 export function logout() {
   accessToken = null;
+  return request(ENDPOINTS.authLogout).catch(() => null);
+}
+
+export async function restoreSession() {
+  await refreshCsrfToken();
+  try {
+    return parseSession(await request(ENDPOINTS.authSession));
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return null;
+    throw error;
+  }
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import Status from "./Status";
 import { ApiError, getErrorMessage } from "../../services/api";
-import { getReportByAccessToken } from "../../services/claimsService";
+import { getReportByAccessToken, downloadReportByAccessToken } from "../../services/claimsService";
 
 export default function ProtocolLookup() {
   const [token, setToken] = useState("");
@@ -9,6 +9,7 @@ export default function ProtocolLookup() {
   const [error, setError] = useState("");
   const [notFound, setNotFound] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [downloading, setDownloading] = useState(false);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -70,6 +71,17 @@ export default function ProtocolLookup() {
             <p><strong>Resposta do colaborador:</strong> {result.collaboratorSolution || "Ainda não informada."}</p>
             <Status>{result.status}</Status>
             <small>Protocolo {result.id} · {result.date}</small>
+            {result.statusCode === "CONCLUIDA" && (
+              <button className="primary-button" type="button" disabled={downloading} onClick={async () => {
+                setDownloading(true);
+                setError("");
+                try { await downloadReportByAccessToken(token); }
+                catch (downloadError) { setError(getErrorMessage(downloadError)); }
+                finally { setDownloading(false); }
+              }}>
+                {downloading ? "Gerando relatório…" : "Baixar relatório em PDF"}
+              </button>
+            )}
           </div>
         )}
       </form>

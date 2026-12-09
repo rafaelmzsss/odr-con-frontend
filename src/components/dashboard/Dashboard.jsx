@@ -16,13 +16,18 @@ import CaseDetailDrawer from "./CaseDetailDrawer";
 import PriscilaChat from "../Priscila/PriscilaChat";
 
 export default function Dashboard({ role, name, email, profile, anonymous, onUpdateProfile, onExit }) {
-  const [active, setActive] = useState("inicio");
+  const sectionKey = `odr-active-section:${role}:${email || "anonymous"}`;
+  const [active, setActive] = useState(() => sessionStorage.getItem(sectionKey) || "inicio");
   const [chatOpen, setChatOpen] = useState(anonymous);
   const [cases, setCases] = useState([]);
   const [teamMembers, setTeamMembers] = useState([]);
   const [notifications, setNotifications] = useState(false);
   const [selectedCase, setSelectedCase] = useState(null);
   const [caseLoadError, setCaseLoadError] = useState("");
+
+  useEffect(() => {
+    sessionStorage.setItem(sectionKey, active);
+  }, [sectionKey, active]);
 
   useEffect(() => {
     if (anonymous) return undefined;
