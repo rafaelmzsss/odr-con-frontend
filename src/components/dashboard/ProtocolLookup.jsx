@@ -1,62 +1,78 @@
 import { useState } from "react";
 import Status from "./Status";
+import { ApiError, getErrorMessage } from "../../services/api";
+import { getReportByAccessToken } from "../../services/claimsService";
 
-export default function ProtocolLookup({ cases }) {
+export default function ProtocolLookup() {
   const [token, setToken] = useState("");
   const [result, setResult] = useState(null);
+  const [error, setError] = useState("");
+  const [notFound, setNotFound] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const submit = async (event) => {
+    event.preventDefault();
+    setResult(null);
+    setError("");
+    setNotFound(false);
+    setLoading(true);
+    try {
+      setResult(await getReportByAccessToken(token));
+    } catch (requestError) {
+      if (requestError instanceof ApiError && requestError.status === 404) setNotFound(true);
+      else setError(getErrorMessage(requestError));
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <>
       <div className="dashboard-heading">
         <div>
           <span className="eyebrow">ACOMPANHAMENTO</span>
-          <h1>Consultar protocolo</h1>
+          <h1>Consultar atendimento</h1>
           <p>
-            Informe o código recebido ao registrar seu atendimento
-            para consultar o andamento.
+            Informe o token de acesso que a Priscila mostrou ao confirmar
+            seu relato para consultar o status e a resposta do colaborador.
           </p>
         </div>
       </div>
 
-      <div className="protocol-card">
+      <form className="protocol-card" onSubmit={submit}>
         <label className="field">
-          <span>Código do protocolo</span>
+          <span>Token de acesso</span>
           <input
             value={token}
-            onChange={e => setToken(e.target.value)}
-            placeholder="Ex.: ODR-2026-0184"
+            onChange={(event) => setToken(event.target.value.slice(0, 255))}
+            maxLength={255}
+            placeholder="Cole o token de acesso recebido"
           />
         </label>
 
-        <button
-          className="primary-button"
-          onClick={() =>
-            setResult(
-              cases.find(
-                c => c.id.toLowerCase() === token.trim().toLowerCase()
-              ) || false
-            )
-          }
-        >
-          Consultar atendimento →
+        <button className="primary-button" type="submit" disabled={loading || !token.trim()}>
+          {loading ? "Consultando…" : "Consultar atendimento →"}
         </button>
 
-        {result === false && (
-          <p className="protocol-error">
-            Não encontramos esse protocolo. Confira o código e tente novamente.
-          </p>
+        {error && <p className="protocol-error" role="alert">{error}</p>}
+
+        {notFound && (
+          <p className="protocol-error">Não encontramos esse atendimento. Confira o token e tente novamente.</p>
         )}
 
-        {result && result !== false && (
+        {result && (
           <div className="protocol-result">
             <span className="eyebrow">ATENDIMENTO LOCALIZADO</span>
             <h3>{result.title}</h3>
             <p>{result.detail}</p>
+            {result.company && <p><strong>Empresa citada:</strong> {result.company}</p>}
+            {result.requestedSolution && <p><strong>Solução solicitada:</strong> {result.requestedSolution}</p>}
+            <p><strong>Resposta do colaborador:</strong> {result.collaboratorSolution || "Ainda não informada."}</p>
             <Status>{result.status}</Status>
-            <small>{result.id} · {result.date}</small>
+            <small>Protocolo {result.id} · {result.date}</small>
           </div>
         )}
-      </div>
+      </form>
     </>
   );
 }

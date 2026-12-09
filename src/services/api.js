@@ -35,6 +35,8 @@ export const ENDPOINTS = Object.freeze({
   // Registra o relato APÓS confirmação explícita do usuário.
   reportRegister: { method: "POST", path: "/api/reports" },
   reportRegisterAnonymous: { method: "POST", path: "/api/reports/anonymous" },
+  myReports: { method: "GET", path: "/api/reports/mine" },
+  employeeReports: { method: "GET", path: "/api/reclamacoes" },
   // Ainda não implementado no backend.
   profileUpdate: { method: "PATCH", path: "/api/me/profile" },
 });

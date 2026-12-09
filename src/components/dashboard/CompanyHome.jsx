@@ -1,16 +1,16 @@
 import Metric from "./Metric";
 import Status from "./Status";
 
-export default function CompanyHome({ cases = [], setActive, metrics = null }) {
+export default function CompanyHome({ cases = [], setActive, metrics = null, onSelectCase, casesError = "" }) {
   const hasMetrics = metrics && Object.values(metrics).some((value) => value !== null && value !== undefined);
 
   return (
     <>
       <div className="dashboard-heading">
         <div>
-          <span className="eyebrow">PAINEL CORPORATIVO</span>
-          <h1>Visão geral</h1>
-          <p>Acompanhe os atendimentos e fortaleça o diálogo com seus clientes.</p>
+          <span className="eyebrow">PAINEL DO COLABORADOR</span>
+          <h1>Atendimentos</h1>
+          <p>Acompanhe os relatos confirmados e registre respostas para os clientes.</p>
         </div>
         <button className="outline-button" onClick={() => setActive("relatorios")}>Ver relatórios ↗</button>
       </div>
@@ -37,22 +37,22 @@ export default function CompanyHome({ cases = [], setActive, metrics = null }) {
 
       {cases.length ? (
         <div className="table-card">
-          <div className="table-head"><span>Protocolo / assunto</span><span>Cliente</span><span>Data</span><span>Status</span><span /></div>
+          <div className="table-head"><span>Protocolo / assunto</span><span>Empresa citada</span><span>Data</span><span>Status</span><span /></div>
           {cases.slice(0, 5).map((item) => (
             <div className="table-row" key={item.id}>
               <div><strong>{item.title}</strong><small>{item.id}</small></div>
-              <span>{item.customerName || item.customer || "—"}</span>
+              <span>{item.company || "—"}</span>
               <span>{item.date || "—"}</span>
               <Status>{item.status || "Registrado"}</Status>
-              <span />
+              <button className="text-button" onClick={() => onSelectCase?.(item)}>Ver e responder →</button>
             </div>
           ))}
         </div>
       ) : (
         <div className="data-empty-state">
           <span aria-hidden="true">✧</span>
-          <h3>Nenhum atendimento recebido</h3>
-          <p>Os atendimentos registrados pelos usuários aparecerão aqui quando forem disponibilizados pelo backend.</p>
+          <h3>{casesError ? "Não foi possível carregar os atendimentos" : "Nenhum atendimento registrado"}</h3>
+          <p>{casesError || "Os relatos confirmados aparecerão aqui, independentemente da empresa citada na conversa."}</p>
         </div>
       )}
     </>
