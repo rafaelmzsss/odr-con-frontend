@@ -1,4 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { getErrorMessage } from "../../services/api";
+import {
+  listEmployeeReports,
+  listMyReports,
+  toDashboardCase,
+  updateEmployeeReport,
+} from "../../services/claimsService";
 
 import Sidebar from "./Sidebar";
 import { menuCustomer, menuCompany } from "./menus";
@@ -15,24 +22,60 @@ export default function Dashboard({ role, name, email, profile, anonymous, onUpd
   const [teamMembers, setTeamMembers] = useState([]);
   const [notifications, setNotifications] = useState(false);
   const [selectedCase, setSelectedCase] = useState(null);
+  const [caseLoadError, setCaseLoadError] = useState("");
+
+  useEffect(() => {
+    if (anonymous) return undefined;
+    const controller = new AbortController();
+    const load = role === "empresa" ? listEmployeeReports : listMyReports;
+    load({ signal: controller.signal })
+      .then((items) => {
+        setCases(items);
+        setCaseLoadError("");
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        setCaseLoadError(getErrorMessage(error));
+      });
+    return () => controller.abort();
+  }, [anonymous, role]);
 
   const displayName =
   name || email?.split("@")[0] || (anonymous ? "Visitante anônimo" : "Usuário");
 
   // Chamado apenas após o backend devolver um protocolo real.
-  const addCase = ({ protocol, summary }) =>
-    setCases((c) => [
+  const addCase = ({ protocol, tokenAcesso, summary }) => {
+    setCases((current) => [
       {
         id: protocol,
+        backendId: null,
+        tokenAcesso,
         company: summary.company || "Empresa não informada",
-        title: "Novo relato enviado pela Priscila",
+        title: summary.category || "Novo relato enviado pela Priscila",
         detail: summary.description,
+        requestedSolution: summary.requestedSolution,
         status: "Registrado",
+        statusCode: "REGISTRADA",
         date: "Hoje",
         category: summary.category || "Relato",
       },
-      ...c,
+      ...current.filter((item) => item.id !== protocol),
     ]);
+    setCaseLoadError("");
+    if (!anonymous && role === "pessoa") {
+      listMyReports().then(setCases).catch((error) => setCaseLoadError(getErrorMessage(error)));
+    }
+  };
+
+  const saveAttendance = async (item, changes) => {
+    const response = await updateEmployeeReport(item.backendId, changes);
+    const updated = toDashboardCase(response);
+    setCases((current) => current.map((claim) =>
+      claim.backendId === updated.backendId ? updated : claim,
+    ));
+    setSelectedCase((current) => current?.backendId === updated.backendId ? updated : current);
+    return updated;
+  };
 
   const trackCase = () => {
     setChatOpen(false);
@@ -85,13 +128,19 @@ export default function Dashboard({ role, name, email, profile, anonymous, onUpd
         <div className="dashboard-content">
           {active === "inicio" ? (
             role === "empresa" ? (
-              <CompanyHome cases={cases} setActive={setActive} />
+              <CompanyHome
+                cases={cases}
+                setActive={setActive}
+                onSelectCase={setSelectedCase}
+                casesError={caseLoadError}
+              />
             ) : (
               <CustomerHome
                 cases={cases}
                 setActive={setActive}
                 openChat={() => setChatOpen(true)}
                 onSelectCase={setSelectedCase}
+                casesError={caseLoadError}
               />
             )
           ) : active === "novo" ? (
@@ -120,6 +169,7 @@ export default function Dashboard({ role, name, email, profile, anonymous, onUpd
             anonymous={anonymous}
             onUpdateProfile={onUpdateProfile}
             cases={cases}
+            casesError={caseLoadError}
             teamMembers={teamMembers}
             setTeamMembers={setTeamMembers}
             setActive={setActive}
@@ -148,6 +198,8 @@ export default function Dashboard({ role, name, email, profile, anonymous, onUpd
             setSelectedCase(null);
             setChatOpen(true);
           }}
+          isEmployee={role === "empresa"}
+          onSaveAttendance={saveAttendance}
         />
       )}
 

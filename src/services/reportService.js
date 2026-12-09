@@ -48,7 +48,7 @@ export function canRegister(summary) {
  * Registra o relato confirmado e devolve o protocolo gerado pelo backend.
  *
  * Contrato: { conversationId, summary: { company, category, description, requestedSolution } }
- * Resposta: { protocol: "...", status: "registered" }
+ * Resposta: { protocol: "...", status: "registered", tokenAcesso: "..." }
  *
  * Se a resposta não trouxer um protocolo, lança erro: jamais fabricamos um.
  *
@@ -79,5 +79,6 @@ export async function registerReport({ conversationId, summary, userConfirmed, s
   return {
     protocol,
     status: typeof data.status === "string" ? data.status : null,
+    tokenAcesso: typeof data.tokenAcesso === "string" ? data.tokenAcesso : null,
   };
 }

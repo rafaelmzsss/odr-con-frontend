@@ -4,7 +4,8 @@ export default function CustomerHome({
   cases,
   setActive,
   openChat,
-  onSelectCase
+  onSelectCase,
+  casesError = ""
 }) {
   return (
     <>
@@ -55,11 +56,10 @@ export default function CustomerHome({
             style={{ gridColumn: "1 / -1" }}
           >
             <div>
-              <strong>Nenhum atendimento registrado</strong>
+              <strong>{casesError ? "Não foi possível carregar seus atendimentos" : "Nenhum atendimento registrado"}</strong>
 
               <p>
-                Seus atendimentos aparecerão aqui assim
-                que forem registrados.
+                {casesError || "Seus relatos confirmados aparecerão aqui, com o status e as respostas recebidas."}
               </p>
             </div>
           </div>

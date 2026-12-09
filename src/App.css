@@ -289,6 +289,29 @@ button {
   background: #fff;
 }
 
+.field select,
+.field textarea {
+  min-height: 43px;
+  border: 1px solid #dce5d6;
+  border-radius: 7px;
+  padding: 10px 13px;
+  outline: none;
+  color: #1a3a2e;
+  font: inherit;
+  background: #fff;
+}
+
+.field textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.field select:focus,
+.field textarea:focus {
+  border-color: #87a66c;
+  box-shadow: 0 0 0 3px #87a66c20;
+}
+
 .field input:focus {
   border-color: #87a66c;
   box-shadow: 0 0 0 3px #87a66c20;
@@ -1489,6 +1512,10 @@ button {
   max-width: 100%;
 }
 
+.protocol-card > .primary-button {
+  justify-self: start;
+}
+
 .protocol-error {
   color: #a65b4d;
   margin: 0;
@@ -1688,6 +1715,19 @@ button {
   color: #4d6055;
   font-size: 12px;
   line-height: 1.6;
+}
+
+.drawer-attendance-form {
+  display: grid;
+  gap: 14px;
+  border-top: 1px solid #e9eee6;
+  padding-top: 18px;
+}
+
+.attendance-saved {
+  margin: 0;
+  color: #4f7d3e;
+  font-size: 11px;
 }
 
 /* Linha do tempo */
