@@ -32,6 +32,7 @@ export default function GenericPage({
   anonymous = false,
   onUpdateProfile,
   cases = [],
+  casesError = "",
   teamMembers = [],
   setTeamMembers,
   setActive,
@@ -112,7 +113,7 @@ export default function GenericPage({
           <div>
             <span className="eyebrow">ACOMPANHAMENTO</span>
             <h1>{title}</h1>
-            <p>{role === "empresa" ? "Visualize e acompanhe as solicitações recebidas." : "Consulte o andamento das suas solicitações."}</p>
+          <p>{role === "empresa" ? "Todos os relatos confirmados ficam disponíveis aqui, independentemente da empresa citada. Abra um atendimento para atualizar o status e registrar a solução." : "Consulte o andamento das suas solicitações e as respostas recebidas."}</p>
           </div>
           {role === "empresa" && <button className="outline-button" disabled>Exportar dados ↓</button>}
         </div>
@@ -136,7 +137,7 @@ export default function GenericPage({
         {filteredCases.length ? (
           <div className="case-list">{filteredCases.map((item) => <CaseCard key={item.id} item={item} onClick={() => onSelectCase?.(item)} />)}</div>
         ) : (
-          <EmptyState title={cases.length ? "Nenhum atendimento encontrado" : "Nenhum atendimento registrado"} description={cases.length ? "Não há atendimentos que correspondam aos filtros selecionados. Experimente alterar os critérios de busca." : "Os atendimentos registrados pela plataforma aparecerão aqui quando forem recebidos do backend."} />
+          <EmptyState title={casesError ? "Não foi possível carregar os atendimentos" : cases.length ? "Nenhum atendimento encontrado" : "Nenhum atendimento registrado"} description={casesError || (cases.length ? "Não há atendimentos que correspondam aos filtros selecionados. Experimente alterar os critérios de busca." : "Os relatos confirmados aparecerão aqui, independentemente da empresa citada na conversa.")} />
         )}
       </>
     );

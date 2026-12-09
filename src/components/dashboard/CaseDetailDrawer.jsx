@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 
 import Icon from "../Icon";
 import Status from "./Status";
+import { getErrorMessage } from "../../services/api";
+import { CLAIM_STATUS } from "../../services/claimsService";
 
 const STAGES = ["Registrado", "Em análise", "Resposta", "Concluído"];
 
@@ -30,10 +32,15 @@ function buildUpdates(item, stage) {
   return list;
 }
 
-export default function CaseDetailDrawer({ item, onClose, onOpenChat }) {
+export default function CaseDetailDrawer({ item, onClose, onOpenChat, isEmployee = false, onSaveAttendance }) {
   const closeRef = useRef(null);
   const onCloseRef = useRef(onClose);
   const [copied, setCopied] = useState(false);
+  const [attendanceStatus, setAttendanceStatus] = useState(item.statusCode || CLAIM_STATUS.REGISTERED);
+  const [collaboratorSolution, setCollaboratorSolution] = useState(item.collaboratorSolution || "");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [saved, setSaved] = useState(false);
 
   const stage = stageOf(item.status);
   const updates = buildUpdates(item, stage);
@@ -66,6 +73,24 @@ export default function CaseDetailDrawer({ item, onClose, onOpenChat }) {
       setTimeout(() => setCopied(false), 1800);
     } catch {
       // Sem permissão de área de transferência: o protocolo continua visível.
+    }
+  };
+
+  const saveAttendance = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    setSaveError("");
+    setSaved(false);
+    try {
+      await onSaveAttendance(item, {
+        status: attendanceStatus,
+        solucaoColaborador: collaboratorSolution,
+      });
+      setSaved(true);
+    } catch (error) {
+      setSaveError(getErrorMessage(error));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -124,6 +149,59 @@ export default function CaseDetailDrawer({ item, onClose, onOpenChat }) {
             </section>
           )}
 
+          {item.requestedSolution && (
+            <section className="drawer-summary">
+              <span>Solução solicitada pelo cliente</span>
+              <p>{item.requestedSolution}</p>
+            </section>
+          )}
+
+          {item.collaboratorSolution && (
+            <section className="drawer-summary">
+              <span>Solução do colaborador</span>
+              <p>{item.collaboratorSolution}</p>
+            </section>
+          )}
+
+          {!isEmployee && !item.collaboratorSolution && (
+            <section className="drawer-summary">
+              <span>Resposta do colaborador</span>
+              <p>Ainda não informada.</p>
+            </section>
+          )}
+
+          {isEmployee && (
+            <form className="drawer-attendance-form" onSubmit={saveAttendance}>
+              <h3>Atualizar atendimento</h3>
+              <label className="field">
+                <span>Status</span>
+                <select value={attendanceStatus} onChange={(event) => setAttendanceStatus(event.target.value)}>
+                  <option value={CLAIM_STATUS.REGISTERED}>Registrada</option>
+                  <option value={CLAIM_STATUS.PENDING}>Pendente</option>
+                  <option value={CLAIM_STATUS.IN_REVIEW}>Em análise</option>
+                  <option value={CLAIM_STATUS.WAITING_CUSTOMER}>Aguardando cliente</option>
+                  <option value={CLAIM_STATUS.COMPLETED}>Concluída</option>
+                  <option value={CLAIM_STATUS.CANCELED}>Cancelada</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Solução ou resposta para o cliente</span>
+                <textarea
+                  rows={4}
+                  maxLength={8000}
+                  value={collaboratorSolution}
+                  onChange={(event) => setCollaboratorSolution(event.target.value)}
+                  required={attendanceStatus === CLAIM_STATUS.COMPLETED}
+                />
+              </label>
+              {saveError && <p role="alert" className="protocol-error">{saveError}</p>}
+              {saved && <p role="status" className="attendance-saved">Atualização salva e disponível ao cliente.</p>}
+              <button className="primary-button" type="submit" disabled={saving}>
+                {saving ? "Salvando…" : "Salvar atualização"}
+              </button>
+            </form>
+          )}
+
           <section>
             <h3>Atualizações</h3>
 
@@ -139,9 +217,11 @@ export default function CaseDetailDrawer({ item, onClose, onOpenChat }) {
         </div>
 
         <footer className="drawer-foot">
-          <button className="primary-button" onClick={onOpenChat}>
-            Falar com a Priscila
-          </button>
+          {!isEmployee && (
+            <button className="primary-button" onClick={onOpenChat}>
+              Falar com a Priscila
+            </button>
+          )}
 
           <button className="outline-button" onClick={copyProtocol}>
             {copied ? "Protocolo copiado" : "Copiar protocolo"}

@@ -49,7 +49,7 @@ export function usePriscilaChat({ onRegistered, anonymous = false } = {}) {
   const [phase, setPhase] = useState(CHAT_PHASE.COLLECTING);
   const [isWaiting, setIsWaiting] = useState(false); // Priscila "digitando"
   const [error, setError] = useState(null); // { type: "send" | "register", message, messageId? }
-  const [registration, setRegistration] = useState(null); // { protocol }
+  const [registration, setRegistration] = useState(null); // { protocol, tokenAcesso }
 
   // Refs: bloqueio síncrono (evita duplo clique antes do re-render) e
   // controle para descartar respostas de uma conversa já encerrada.
@@ -224,6 +224,9 @@ export function usePriscilaChat({ onRegistered, anonymous = false } = {}) {
       if (session !== sessionRef.current) return;
 
       patchMessage(active.id, { state: SUMMARY_STATE.REGISTERED });
+      const accessMessage = result.tokenAcesso
+        ? ` O token de acesso é ${result.tokenAcesso}; guarde-o para consultar o andamento.`
+        : " Guarde o protocolo para consultar o andamento.";
       setMessages((list) => [
         ...list,
         {
@@ -231,14 +234,15 @@ export function usePriscilaChat({ onRegistered, anonymous = false } = {}) {
           from: "priscila",
           local: true,
           text: anonymous
-            ? "Seu relato foi registrado. Guarde o protocolo " + result.protocol + "; ele é seu comprovante de registro anônimo."
-            : `Seu relato foi registrado. O protocolo é ${result.protocol}. Você poderá acompanhar o andamento na área de atendimentos.`,
+            ? `Seu relato foi registrado. O protocolo é ${result.protocol}.${accessMessage}`
+            : `Seu relato foi registrado. O protocolo é ${result.protocol}.${accessMessage}`,
         },
       ]);
-      setRegistration({ protocol: result.protocol });
+      setRegistration({ protocol: result.protocol, tokenAcesso: result.tokenAcesso });
       setPhase(CHAT_PHASE.REGISTERED);
       onRegisteredRef.current?.({
         protocol: result.protocol,
+        tokenAcesso: result.tokenAcesso,
         status: result.status,
         conversationId: conversationIdRef.current,
         summary: active.report,
